@@ -1,0 +1,15 @@
+# Ignore environment files (keep template)
+.env
+*.env
+.env.*
+!.env.example
+
+# Ignore logs
+*.log
+
+# Ignore database backups & local data
+*.sql.gz
+*.sql.gz.tmp
+*.dump
+data/
+backups/
