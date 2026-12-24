@@ -18,26 +18,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Connect to Tailscale (OAuth)
-        uses: tailscale/github-action@v3 # cek tag rilis terbaru di github.com/tailscale/github-action
+        uses: tailscale/github-action@v3
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
 
+      - name: Install sshpass
+        run: sudo apt-get update && sudo apt-get install -y sshpass
+
       - name: Deploy config to home server
         env:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PASSWORD }}
+          SSHPASS: ${{ secrets.SSH_PASSWORD }}
           SERVER_HOST: ${{ secrets.SERVER_HOST }}
           SERVER_USER: ${{ secrets.SERVER_USER }}
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
         run: |
           set -euo pipefail
-          trap 'rm -f ~/.ssh/id_ed25519' EXIT
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts
-          ssh -i ~/.ssh/id_ed25519 "${SERVER_USER}@${SERVER_HOST}" "bash -s -- \"$DEPLOY_PATH\"" <<'EOF'
+          sshpass -e ssh -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new "${SERVER_USER}@${SERVER_HOST}" "bash -s -- \"$DEPLOY_PATH\"" <<'EOF'
           set -euo pipefail
           cd "$1"
           git pull --ff-only origin main
